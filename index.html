@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Holding vs. Pessoa Física — Calculadora Patrimonial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E7E3D8; --ink:#17271F; --card:#FAF8F1; --card-edge:#DAD3C2;
+    --brass:#9A6B24; --brass-soft:#C79A4E; --clay:#A8463A; --pine:#1F6B4F;
+    --muted:#6A6557; --muted-2:#8A8475; --line:#CFC8B6; --shadow:rgba(23,39,31,.10);
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Hanken Grotesk",system-ui,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(circle at 12% 6%, rgba(154,107,36,.05), transparent 40%),
+                     radial-gradient(circle at 88% 94%, rgba(31,107,79,.05), transparent 42%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 72px;}
+  header{margin:14px 0 24px;}
+  .eyebrow{font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;
+    color:var(--brass);font-weight:500;display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+  .eyebrow::before{content:"";width:26px;height:1px;background:var(--brass);display:inline-block;}
+  h1{font-family:"Fraunces",serif;font-weight:600;font-size:clamp(31px,6vw,52px);line-height:1.02;letter-spacing:-.015em;margin:0 0 14px;}
+  h1 em{font-style:italic;color:var(--pine);font-weight:500;}
+  .lede{font-size:16px;max-width:64ch;color:var(--muted);margin:0;}
+  .lede strong{color:var(--ink);font-weight:600;}
+
+  .tabs{display:flex;gap:4px;margin:30px 0 0;flex-wrap:wrap;border-bottom:1.5px solid var(--line);}
+  .tab{appearance:none;border:0;background:transparent;cursor:pointer;font-family:"Hanken Grotesk",sans-serif;
+    font-size:14px;font-weight:600;color:var(--muted-2);padding:11px 14px 13px;border-radius:9px 9px 0 0;position:relative;transition:color .18s;}
+  .tab .tnum{font-family:"IBM Plex Mono",monospace;font-size:11px;opacity:.6;margin-right:6px;}
+  .tab:hover{color:var(--ink);}
+  .tab[aria-selected="true"]{color:var(--ink);}
+  .tab[aria-selected="true"]::after{content:"";position:absolute;left:11px;right:11px;bottom:-1.5px;height:3px;background:var(--brass);border-radius:3px;}
+  .tab:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}
+
+  .panel{display:none;margin-top:26px;}
+  .panel.active{display:block;animation:fade .3s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .grid{display:grid;grid-template-columns:1fr 1.12fr;gap:22px;align-items:start;}
+  @media(max-width:780px){.grid{grid-template-columns:1fr;}}
+
+  .card{background:var(--card);border:1px solid var(--card-edge);border-radius:16px;padding:22px 22px 24px;
+    box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 10px 26px -18px var(--shadow);}
+  .card-title{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--muted-2);font-weight:500;margin:0 0 18px;display:flex;align-items:center;gap:9px;}
+  .card-title::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  .field{margin-bottom:19px;}
+  .field:last-child{margin-bottom:0;}
+  .flabel{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px;gap:12px;}
+  .flabel span{font-size:14px;font-weight:600;color:var(--ink);}
+  .flabel .hint{font-size:11.5px;font-weight:400;color:var(--muted-2);}
+  .fval{font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:600;color:var(--pine);white-space:nowrap;}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:5px;
+    background:linear-gradient(var(--brass),var(--brass)) no-repeat var(--line);background-size:var(--fill,40%) 100%;cursor:pointer;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:21px;height:21px;border-radius:50%;
+    background:var(--card);border:2.5px solid var(--brass);box-shadow:0 2px 6px -1px var(--shadow);cursor:grab;}
+  input[type=range]::-moz-range-thumb{width:19px;height:19px;border-radius:50%;background:var(--card);border:2.5px solid var(--brass);cursor:grab;}
+  input[type=range]:focus-visible{outline:2px solid var(--pine);outline-offset:5px;}
+  .numwrap{position:relative;}
+  .numwrap::before{content:"R$";position:absolute;left:13px;top:50%;transform:translateY(-50%);
+    font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted-2);pointer-events:none;}
+  input[type=text].money{width:100%;font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:600;color:var(--ink);
+    padding:11px 12px 11px 36px;border:1px solid var(--line);border-radius:10px;background:#fff;}
+  input[type=text].money:focus{outline:2px solid var(--pine);outline-offset:0;border-color:transparent;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:420px){.row2{grid-template-columns:1fr;}}
+
+  .seg{display:inline-flex;background:#EFEBDF;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;flex-wrap:wrap;}
+  .seg button{border:0;background:transparent;cursor:pointer;font-family:"Hanken Grotesk",sans-serif;font-size:12.5px;
+    font-weight:600;color:var(--muted);padding:7px 12px;border-radius:7px;transition:all .15s;}
+  .seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px -1px var(--shadow);}
+  .seg button:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}
+  .seg-label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:7px;display:block;}
+
+  .switch{display:flex;align-items:flex-start;gap:11px;cursor:pointer;font-size:13px;color:var(--ink);user-select:none;margin-bottom:11px;line-height:1.35;}
+  .switch:last-child{margin-bottom:0;}
+  .switch input{position:absolute;opacity:0;width:0;height:0;}
+  .track{width:40px;height:23px;border-radius:23px;background:var(--line);position:relative;flex:0 0 auto;transition:background .2s;margin-top:1px;}
+  .track::after{content:"";position:absolute;top:2.5px;left:2.5px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px var(--shadow);transition:transform .2s;}
+  .switch input:checked + .track{background:var(--pine);}
+  .switch input:checked + .track::after{transform:translateX(17px);}
+  .switch input:focus-visible + .track{outline:2px solid var(--pine);outline-offset:3px;}
+  .switch .sw-sub{display:block;font-size:11px;color:var(--muted-2);font-weight:400;}
+
+  .result-card{background:var(--ink);border:1px solid var(--ink);color:#EFEEE2;}
+  .result-card .card-title{color:#8FA89A;}
+  .result-card .card-title::after{background:rgba(255,255,255,.14);}
+  .bars{display:flex;flex-direction:column;gap:15px;}
+  .bar-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;gap:10px;}
+  .bar-name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;color:#E7E3D5;}
+  .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}
+  .bar-amt{font-family:"IBM Plex Mono",monospace;font-size:17px;font-weight:600;color:#fff;white-space:nowrap;}
+  .bar-sub{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:#8FA89A;margin-top:5px;}
+  .track-out{height:13px;border-radius:7px;background:rgba(255,255,255,.08);overflow:hidden;}
+  .fill-out{height:100%;border-radius:7px;width:0;transition:width .55s cubic-bezier(.22,1,.36,1);}
+  .fill-pf{background:linear-gradient(90deg,#8E3A30,var(--clay));}
+  .fill-hold{background:linear-gradient(90deg,#185C42,var(--pine));}
+
+  .seal{margin-top:22px;border-top:1px dashed rgba(255,255,255,.18);padding-top:20px;display:flex;align-items:center;gap:18px;}
+  .seal-badge{flex:0 0 auto;width:92px;height:92px;border-radius:50%;border:2px solid var(--brass-soft);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--brass-soft);
+    transform:rotate(-7deg);box-shadow:0 0 0 4px rgba(199,154,78,.10);position:relative;}
+  .seal-badge::before{content:"";position:absolute;inset:6px;border:1px solid rgba(199,154,78,.4);border-radius:50%;}
+  .seal-badge .sb-label{font-family:"IBM Plex Mono",monospace;font-size:8.5px;letter-spacing:.18em;}
+  .seal-badge .sb-check{font-family:"Fraunces",serif;font-size:25px;line-height:1;margin-top:2px;}
+  .seal-text .st-k{font-family:"IBM Plex Mono",monospace;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:#8FA89A;margin-bottom:5px;}
+  .seal-text .st-amt{font-family:"Fraunces",serif;font-size:clamp(27px,7vw,39px);font-weight:600;color:#fff;line-height:1;letter-spacing:-.01em;}
+  .seal-text .st-amt.zero{color:#C79A4E;}
+  .seal-text .st-note{font-size:12.5px;color:#A9C2B4;margin-top:8px;}
+
+  .winner{font-size:12.5px;color:#A9C2B4;margin-top:16px;padding:12px 14px;background:rgba(255,255,255,.05);border-radius:10px;border-left:3px solid var(--brass-soft);line-height:1.5;}
+  .winner strong{color:#fff;}
+
+  .lines{margin-top:18px;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;}
+  .line{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px;padding:4px 0;color:#C9D6CD;}
+  .line .lv{font-family:"IBM Plex Mono",monospace;font-weight:500;color:#EFEEE2;}
+  .line.tot{margin-top:6px;padding-top:9px;border-top:1px solid rgba(255,255,255,.1);font-weight:700;color:#fff;font-size:13.5px;}
+  .line.tot .lv{color:#fff;font-weight:600;}
+
+  .triple{display:grid;gap:12px;}
+  .opt{padding:14px 15px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);transition:border-color .2s,background .2s;}
+  .opt.best{border-color:var(--brass-soft);background:rgba(199,154,78,.10);}
+  .opt-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;}
+  .opt-name{font-size:13.5px;font-weight:600;color:#E7E3D5;}
+  .opt-amt{font-family:"IBM Plex Mono",monospace;font-size:18px;font-weight:600;color:#fff;}
+  .opt-desc{font-size:11.5px;color:#8FA89A;line-height:1.4;}
+  .opt-tag{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--brass-soft);font-weight:600;margin-left:6px;}
+
+  /* RESUMO */
+  .metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:520px){.metrics{grid-template-columns:1fr;}}
+  .metric{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:15px 16px;}
+  .metric .mk{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8FA89A;margin-bottom:8px;}
+  .metric .mv{font-family:"Fraunces",serif;font-size:26px;font-weight:600;color:#fff;line-height:1;}
+  .metric .ms{font-size:11.5px;color:#A9C2B4;margin-top:7px;}
+  .metric.hero{grid-column:1/-1;background:rgba(199,154,78,.12);border-color:var(--brass-soft);}
+  .metric.hero .mv{font-size:34px;color:var(--brass-soft);}
+  .verdict{margin-top:18px;font-size:13.5px;color:#D9E2DA;line-height:1.55;padding:15px 16px;background:rgba(255,255,255,.05);border-radius:12px;border-left:3px solid var(--pine);}
+  .verdict strong{color:#fff;}
+
+  .note-inline{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.45;padding:11px 13px;background:#EFEBDF;border-radius:10px;}
+  .note-inline b{color:var(--ink);}
+
+  .imoveis{margin-top:42px;}
+  .sec-h{font-family:"Fraunces",serif;font-size:23px;font-weight:600;margin:0 0 4px;}
+  .sec-sub{font-size:13.5px;color:var(--muted);margin:0 0 18px;}
+  .prop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:12px;}
+  .prop{background:var(--card);border:1px solid var(--card-edge);border-radius:13px;padding:15px 15px 14px;text-align:left;position:relative;overflow:hidden;}
+  .prop.sellable{cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s;}
+  .prop.sellable:hover{transform:translateY(-2px);box-shadow:0 12px 22px -16px var(--shadow);border-color:var(--brass-soft);}
+  .prop.sellable:focus-visible{outline:2px solid var(--pine);outline-offset:2px;}
+  .prop .pname{font-size:14px;font-weight:700;margin-bottom:3px;line-height:1.25;}
+  .prop .ploc{font-size:11.5px;color:var(--muted-2);margin-bottom:10px;}
+  .prop .pval{font-family:"IBM Plex Mono",monospace;font-size:15px;font-weight:600;color:var(--ink);}
+  .prop .pval small{font-size:11px;color:var(--muted-2);font-weight:400;}
+  .chip{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;padding:3px 8px;border-radius:20px;margin-top:11px;}
+  .chip.in{background:rgba(31,107,79,.14);color:var(--pine);}
+  .chip.wait{background:rgba(154,107,36,.14);color:var(--brass);}
+  .chip.lock{background:rgba(168,70,58,.13);color:var(--clay);}
+  .prop .phint{font-size:10.5px;color:var(--muted-2);margin-top:9px;display:block;line-height:1.35;}
+  .load-hint{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);position:absolute;top:13px;right:14px;opacity:0;transition:opacity .15s;}
+  .prop.sellable:hover .load-hint{opacity:1;}
+
+  .premissas{margin-top:44px;border-top:1px solid var(--line);padding-top:26px;}
+  .premissas h3{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted-2);font-weight:500;margin:0 0 14px;}
+  .premissas ul{margin:0;padding:0;list-style:none;display:grid;gap:10px;}
+  .premissas li{font-size:12.5px;color:var(--muted);line-height:1.5;padding-left:18px;position:relative;}
+  .premissas li::before{content:"§";position:absolute;left:0;top:0;color:var(--brass);font-family:"Fraunces",serif;font-weight:600;}
+  .premissas li b{color:var(--ink);font-weight:600;}
+  .disc{margin-top:22px;font-size:11.5px;color:var(--muted-2);font-style:italic;line-height:1.5;border-left:2px solid var(--line);padding-left:14px;}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Planejamento patrimonial · 2026</div>
+    <h1>Holding ou <em>pessoa física?</em><br>Veja a diferença em reais.</h1>
+    <p class="lede">Simule <strong>aluguel</strong>, <strong>venda</strong>, <strong>sucessão</strong> e o <strong>payback da estrutura</strong>, nos dois caminhos. Já vem com os seus imóveis carregados — mexa nos controles e compare. Leve o resultado para o seu contador e advogado.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Cenários">
+    <button class="tab" id="tab-aluguel" role="tab" aria-selected="true" aria-controls="p-aluguel"><span class="tnum">01</span>Aluguel</button>
+    <button class="tab" id="tab-venda" role="tab" aria-selected="false" aria-controls="p-venda"><span class="tnum">02</span>Venda</button>
+    <button class="tab" id="tab-itcmd" role="tab" aria-selected="false" aria-controls="p-itcmd"><span class="tnum">03</span>Sucessão</button>
+    <button class="tab" id="tab-resumo" role="tab" aria-selected="false" aria-controls="p-resumo"><span class="tnum">04</span>Resumo &amp; Payback</button>
+  </div>
+
+  <!-- ============ ALUGUEL ============ -->
+  <section class="panel active" id="p-aluguel" role="tabpanel" aria-labelledby="tab-aluguel">
+    <div class="grid">
+      <div class="card">
+        <p class="card-title">Renda de locação</p>
+        <div class="field">
+          <div class="flabel"><span>Aluguel mensal (carteira)</span><span class="fval" id="al-mensal-v">R$ 15.000</span></div>
+          <input type="range" id="al-mensal" min="0" max="80000" step="500" value="15000">
+        </div>
+        <div class="field">
+          <div class="flabel"><span>Despesas dedutíveis /mês <span class="hint">IPTU, condomínio, administração — só abate na PF</span></span><span class="fval" id="al-desp-v">R$ 2.000</span></div>
+          <input type="range" id="al-desp" min="0" max="20000" step="250" value="2000">
+        </div>
+        <div class="row2">
+          <div class="field">
+            <span class="seg-label">Tipo de locação</span>
+            <div class="seg" role="group" aria-label="Tipo">
+              <button id="al-t-trad" aria-pressed="true">Tradicional</button>
+              <button id="al-t-temp" aria-pressed="false">Temporada</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="flabel"><span>Nº imóveis alugados</span><span class="fval" id="al-qtd-v">3</span></div>
+            <input type="range" id="al-qtd" min="1" max="7" step="1" value="3">
+          </div>
+        </div>
+        <div class="field">
+          <span class="seg-label">Momento (reforma tributária)</span>
+          <div class="seg" role="group" aria-label="Regime">
+            <button id="al-reg-2026" aria-pressed="true">2026</button>
+            <button id="al-reg-trans" aria-pressed="false">2027–28</button>
+            <button id="al-reg-pleno" aria-pressed="false">2033 pleno</button>
+          </div>
+          <p class="note-inline" id="al-reg-note"><b>2026 é o último ano sem IBS/CBS.</b> PIS/COFINS ainda valem e a carga da holding é a mesma de 2024–2025.</p>
+        </div>
+      </div>
+
+      <div class="card result-card">
+        <p class="card-title">Imposto anual sobre o aluguel</p>
+        <div class="bars">
+          <div>
+            <div class="bar-head"><span class="bar-name"><span class="dot" style="background:var(--clay)"></span>Pessoa física</span><span class="bar-amt" id="al-pf-amt">R$ 0</span></div>
+            <div class="track-out"><div class="fill-out fill-pf" id="al-pf-bar"></div></div>
+            <div class="bar-sub" id="al-pf-sub"></div>
+          </div>
+          <div>
+            <div class="bar-head"><span class="bar-name"><span class="dot" style="background:var(--pine)"></span>Holding (Lucro Presumido)</span><span class="bar-amt" id="al-hold-amt">R$ 0</span></div>
+            <div class="track-out"><div class="fill-out fill-hold" id="al-hold-bar"></div></div>
+            <div class="bar-sub" id="al-hold-sub"></div>
+          </div>
+        </div>
+        <div class="lines">
+          <div class="line"><span>Líquido no bolso — pessoa física</span><span class="lv" id="al-pf-liq">R$ 0</span></div>
+          <div class="line"><span>Líquido no bolso — holding</span><span class="lv" id="al-hold-liq">R$ 0</span></div>
+        </div>
+        <div class="seal">
+          <div class="seal-badge"><span class="sb-label">ECONOMIA</span><span class="sb-check">✓</span></div>
+          <div class="seal-text">
+            <div class="st-k">Economia anual via holding</div>
+            <div class="st-amt" id="al-eco">R$ 0</div>
+            <div class="st-note" id="al-eco10"></div>
+          </div>
+        </div>
+        <div class="winner" id="al-div-note"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ VENDA ============ -->
+  <section class="panel" id="p-venda" role="tabpanel" aria-labelledby="tab-venda">
+    <div class="grid">
+      <div class="card">
+        <p class="card-title">Venda de um imóvel</p>
+        <div class="row2">
+          <div class="field"><div class="flabel"><span>Valor da venda</span></div><div class="numwrap"><input type="text" class="money" id="vd-venda" inputmode="numeric" value="1.300.000"></div></div>
+          <div class="field"><div class="flabel"><span>Custo (declarado)</span></div><div class="numwrap"><input type="text" class="money" id="vd-custo" inputmode="numeric" value="550.000"></div></div>
+        </div>
+        <div class="field">
+          <div class="flabel"><span>Ano de aquisição <span class="hint">define a redução automática do ganho (FR2)</span></span><span class="fval" id="vd-ano-v">2025</span></div>
+          <input type="range" id="vd-ano" min="2006" max="2026" step="1" value="2025">
+          <p class="note-inline" id="vd-red-note">Redução do ganho na PF: <b>0%</b></p>
+        </div>
+        <div class="field">
+          <span class="seg-label">Isenções da pessoa física</span>
+          <label class="switch"><input type="checkbox" id="vd-reinv"><span class="track"></span><span>Reinvestir em outro imóvel residencial em 180 dias<span class="sw-sub">Isenta o ganho (art. 39, Lei 11.196/05)</span></span></label>
+          <label class="switch"><input type="checkbox" id="vd-unico"><span class="track"></span><span>Único imóvel, venda até R$ 440 mil<span class="sw-sub">Isento se não vendeu outro nos últimos 5 anos</span></span></label>
+        </div>
+        <div class="field">
+          <label class="switch"><input type="checkbox" id="vd-iva"><span class="track"></span><span>Incluir IBS/CBS na venda (pós-reforma)<span class="sw-sub">Estimativa: redutor de 50% sobre a operação</span></span></label>
+        </div>
+      </div>
+
+      <div class="card result-card">
+        <p class="card-title">Imposto na venda — três caminhos</p>
+        <div class="triple">
+          <div class="opt" id="vd-pf">
+            <div class="opt-head"><span class="opt-name">Pessoa física<span class="opt-tag" id="vd-pf-tag"></span></span><span class="opt-amt" id="vd-pf-amt">R$ 0</span></div>
+            <div class="opt-desc" id="vd-pf-desc"></div>
+          </div>
+          <div class="opt" id="vd-est">
+            <div class="opt-head"><span class="opt-name">Holding · estoque<span class="opt-tag" id="vd-est-tag"></span></span><span class="opt-amt" id="vd-est-amt">R$ 0</span></div>
+            <div class="opt-desc" id="vd-est-desc"></div>
+          </div>
+          <div class="opt" id="vd-ativo">
+            <div class="opt-head"><span class="opt-name">Holding · ativo imobilizado<span class="opt-tag" id="vd-at-tag"></span></span><span class="opt-amt" id="vd-at-amt">R$ 0</span></div>
+            <div class="opt-desc" id="vd-at-desc"></div>
+          </div>
+        </div>
+        <div class="winner" id="vd-winner"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SUCESSÃO ============ -->
+  <section class="panel" id="p-itcmd" role="tabpanel" aria-labelledby="tab-itcmd">
+    <div class="grid">
+      <div class="card">
+        <p class="card-title">Transmissão aos herdeiros</p>
+        <div class="row2">
+          <div class="field"><div class="flabel"><span>Valor de mercado</span></div><div class="numwrap"><input type="text" class="money" id="it-mercado" inputmode="numeric" value="10.000.000"></div></div>
+          <div class="field"><div class="flabel"><span>Valor histórico</span></div><div class="numwrap"><input type="text" class="money" id="it-historico" inputmode="numeric" value="6.000.000"></div></div>
+        </div>
+        <div class="field">
+          <div class="flabel"><span>Número de herdeiros <span class="hint">no progressivo, divide e baixa a faixa de cada um</span></span><span class="fval" id="it-herd-v">2</span></div>
+          <input type="range" id="it-herd" min="1" max="6" step="1" value="2">
+        </div>
+        <div class="field">
+          <span class="seg-label">Alíquota do ITCMD</span>
+          <div class="seg" role="group" aria-label="Alíquota">
+            <button id="it-rate-fix" aria-pressed="true">4% fixo (SP 2026)</button>
+            <button id="it-rate-prog" aria-pressed="false">Progressivo até 8%</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="switch"><input type="checkbox" id="it-inv" checked><span class="track"></span><span>Somar custo de inventário no caminho direto<span class="sw-sub">~6% honorários + ~1% custas — a holding evita isso</span></span></label>
+        </div>
+      </div>
+
+      <div class="card result-card">
+        <p class="card-title">Custo total da transmissão</p>
+        <div class="bars">
+          <div>
+            <div class="bar-head"><span class="bar-name"><span class="dot" style="background:var(--clay)"></span>Inventário · base mercado</span><span class="bar-amt" id="it-dir-amt">R$ 0</span></div>
+            <div class="track-out"><div class="fill-out fill-pf" id="it-dir-bar"></div></div>
+            <div class="bar-sub" id="it-dir-sub"></div>
+          </div>
+          <div>
+            <div class="bar-head"><span class="bar-name"><span class="dot" style="background:var(--pine)"></span>Holding · doação de quotas</span><span class="bar-amt" id="it-hold-amt">R$ 0</span></div>
+            <div class="track-out"><div class="fill-out fill-hold" id="it-hold-bar"></div></div>
+            <div class="bar-sub" id="it-hold-sub"></div>
+          </div>
+        </div>
+        <div class="lines" id="it-lines"></div>
+        <div class="seal">
+          <div class="seal-badge"><span class="sb-label">ECONOMIA</span><span class="sb-check">✓</span></div>
+          <div class="seal-text">
+            <div class="st-k">Diferença na sucessão</div>
+            <div class="st-amt" id="it-eco">R$ 0</div>
+            <div class="st-note">+ evita a demora do inventário (12–36 meses no judicial)</div>
+          </div>
+        </div>
+        <div class="winner" id="it-note"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RESUMO ============ -->
+  <section class="panel" id="p-resumo" role="tabpanel" aria-labelledby="tab-resumo">
+    <div class="grid">
+      <div class="card">
+        <p class="card-title">Custos da estrutura</p>
+        <div class="field">
+          <div class="flabel"><span>Constituição (uma vez)</span><span class="fval" id="rs-const-v">R$ 12.000</span></div>
+          <input type="range" id="rs-const" min="4000" max="40000" step="500" value="12000">
+          <p class="note-inline">Contrato social, registros na Junta, integralização e averbação nas matrículas. Varia com o nº de imóveis e municípios.</p>
+        </div>
+        <div class="field">
+          <div class="flabel"><span>Contador /mês</span><span class="fval" id="rs-cont-v">R$ 1.000</span></div>
+          <input type="range" id="rs-cont" min="0" max="5000" step="100" value="1000">
+          <p class="note-inline">A holding no Lucro Presumido exige <b>escrituração contábil regular</b> — custo recorrente obrigatório.</p>
+        </div>
+        <div class="note-inline" style="margin-top:18px"><b>Como ler:</b> os números do lado direito puxam, ao vivo, os valores que você configurou nas abas Aluguel, Venda e Sucessão. Ajuste lá e veja o consolidado mudar aqui.</div>
+      </div>
+
+      <div class="card result-card">
+        <p class="card-title">Consolidado</p>
+        <div class="metrics">
+          <div class="metric hero">
+            <div class="mk">Payback da constituição</div>
+            <div class="mv" id="rs-payback">—</div>
+            <div class="ms" id="rs-payback-sub"></div>
+          </div>
+          <div class="metric">
+            <div class="mk">Economia /ano no aluguel</div>
+            <div class="mv" id="rs-al">R$ 0</div>
+            <div class="ms">menos imposto vs. pessoa física</div>
+          </div>
+          <div class="metric">
+            <div class="mk">Custo /ano da estrutura</div>
+            <div class="mv" id="rs-cost">R$ 0</div>
+            <div class="ms">contador (12 meses)</div>
+          </div>
+          <div class="metric">
+            <div class="mk">Economia líquida /ano</div>
+            <div class="mv" id="rs-net">R$ 0</div>
+            <div class="ms">aluguel − custo da holding</div>
+          </div>
+          <div class="metric">
+            <div class="mk">Potencial na sucessão</div>
+            <div class="mv" id="rs-suc">R$ 0</div>
+            <div class="ms">economia única projetada</div>
+          </div>
+        </div>
+        <div class="verdict" id="rs-verdict"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ IMÓVEIS ============ -->
+  <section class="imoveis">
+    <h2 class="sec-h">Sua carteira</h2>
+    <p class="sec-sub">Clique nos imóveis marcados para carregar os números na aba <b>Venda</b>.</p>
+    <div class="prop-grid" id="prop-grid"></div>
+  </section>
+
+  <!-- ============ PREMISSAS ============ -->
+  <section class="premissas">
+    <h3>Premissas e base legal</h3>
+    <ul>
+      <li><b>Aluguel — PF:</b> carnê-leão progressivo (até 27,5%) sobre o aluguel menos despesas dedutíveis (IPTU, condomínio, administração pagos pelo locador).</li>
+      <li><b>Aluguel — Holding (Lucro Presumido):</b> base presumida 32%; IRPJ 15% + adicional 10% acima de R$ 60 mil/trimestre + CSLL 9% + PIS/COFINS 3,65% (só até 2026). Efetivo 11,33%–14,53%.</li>
+      <li><b>Reforma (LC 214/2025):</b> 2027–2028 (transição) ≈ 1,83% de IBS/CBS efetivo sobre o aluguel — a holding chega a ficar mais barata que hoje; 2033 (pleno) ≈ 7,95% (IVA 26,5% × redutor de 70%). <b>Temporada</b> (até 90 dias = hotelaria) tem redutor de 40%, então IVA mais alto. PF só vira contribuinte do IVA acima de R$ 288 mil/ano, ou R$ 240 mil/ano com 4+ imóveis.</li>
+      <li><b>Dividendos:</b> a partir de 2026, distribuição acima de R$ 50 mil/mês de uma mesma empresa sofre 10% de IR na fonte (Lei 15.270/25), além do IR mínimo para altas rendas.</li>
+      <li><b>Venda — PF:</b> ganho de capital progressivo (15%–22,5%), com redução automática FR2 = 1/1,0035^meses (Lei 11.196/05) pelo ano de aquisição. Isenções: reinvestimento em 180 dias e único imóvel até R$ 440 mil.</li>
+      <li><b>Venda — Holding:</b> como <b>estoque</b> (compra e venda) ≈ 6,73% sobre o preço; como <b>ativo imobilizado</b> ≈ até 34% sobre o ganho. IBS/CBS na venda (pós-2027) com redutor de 50% — estimativa, sem considerar créditos.</li>
+      <li><b>ITBI na entrada:</b> integralização ao capital é imune (Tema 796 STF) se todo o valor for ao capital social, sem reserva. Atividade preponderante imobiliária ainda em discussão (Tema 1.348). Usar estoque para venda barata coloca essa atividade como preponderante — tensão a avaliar.</li>
+      <li><b>ITCMD / inventário:</b> SP em 2026 é 4% fixo; progressivo até 8% (EC 132/2023 / LC 227/2026) e base a valor de mercado, inclusive de quotas. No progressivo o imposto é por quinhão de herdeiro. Inventário em SP custa ~11% do patrimônio (4% ITCMD + ~6% honorários + ~1% custas); a holding troca isso pela doação de quotas. Tabela progressiva aqui é projeção ilustrativa (2%/4%/6%/8%), não a lei final de SP.</li>
+    </ul>
+    <p class="disc">Ferramenta de simulação para conversa informada com profissionais. Não é parecer jurídico, contábil ou tributário; os valores são aproximações das regras vigentes em junho de 2026 e dependem do seu caso concreto, das deduções aplicáveis e da legislação de cada município/estado. Consulte um advogado tributarista e um contador antes de decidir.</p>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const BRL=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+  const PCT=v=>(v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+  const $=id=>document.getElementById(id);
+  const parseMoney=s=>parseInt((s||'').replace(/\D/g,''),10)||0;
+  const fmtTh=n=>n.toLocaleString('pt-BR');
+  function bindMoney(el,cb){el.addEventListener('input',()=>{const end=el.selectionStart===el.value.length;const n=parseMoney(el.value);el.value=n?fmtTh(n):'';if(end){el.selectionStart=el.selectionEnd=el.value.length;}cb();});}
+  function setFill(el){const pc=((el.value-el.min)/(el.max-el.min))*100;el.style.setProperty('--fill',pc+'%');}
+
+  // shared results
+  let gAlEco=0, gVendaPfVsHold=0, gItcmdEco=0;
+
+  /* TABS */
+  const tabs=[['tab-aluguel','p-aluguel'],['tab-venda','p-venda'],['tab-itcmd','p-itcmd'],['tab-resumo','p-resumo']];
+  function goTab(id){tabs.forEach(([t,p])=>{const on=t===id;$(t).setAttribute('aria-selected',on);$(p).classList.toggle('active',on);});if(id==='tab-resumo')calcResumo();}
+  tabs.forEach(([t])=>$(t).addEventListener('click',()=>goTab(t)));
+
+  /* ===== ALUGUEL ===== */
+  function pfMonthlyTax(b){let r,d;if(b<=2259.20){r=0;d=0;}else if(b<=2826.65){r=.075;d=169.44;}else if(b<=3751.05){r=.15;d=381.44;}else if(b<=4664.68){r=.225;d=662.77;}else{r=.275;d=896;}return Math.max(0,b*r-d);}
+  let alRegime='2026', alTipo='trad';
+  function ivaRate(){ // efetivo sobre o aluguel bruto
+    if(alRegime==='2026')return 0;
+    const base = alTipo==='temp'?0.60:0.30; // redutor 40% (temporada) vs 70% (tradicional)
+    if(alRegime==='trans') return alTipo==='temp'?0.0366:0.0183;
+    return 0.265*base; // pleno
+  }
+  function calcAluguel(){
+    const m=+$('al-mensal').value, desp=+$('al-desp').value, qtd=+$('al-qtd').value;
+    $('al-mensal-v').textContent=BRL.format(m); setFill($('al-mensal'));
+    $('al-desp-v').textContent=BRL.format(desp); setFill($('al-desp'));
+    $('al-qtd-v').textContent=qtd; setFill($('al-qtd'));
+    const anual=m*12, despAnual=desp*12, iva=ivaRate();
+
+    // PF
+    const basePF=Math.max(0,m-desp);
+    let pf=pfMonthlyTax(basePF)*12;
+    const pfContrib=(anual>288000)||(anual>240000&&qtd>=4);
+    if(alRegime!=='2026'&&pfContrib) pf+=anual*iva;
+
+    // Holding
+    const recT=m*3, baseP=recT*.32;
+    const holdCore=(baseP*.15+Math.max(0,baseP-60000)*.10+baseP*.09)*4;
+    const piscofins=alRegime==='2026'?anual*.0365:0;
+    const ivaHold=alRegime==='2026'?0:anual*iva;
+    const hold=holdCore+piscofins+ivaHold;
+
+    $('al-pf-amt').textContent=BRL.format(pf);
+    $('al-hold-amt').textContent=BRL.format(hold);
+    $('al-pf-sub').textContent=anual?'efetivo '+PCT(pf/anual)+(pfContrib&&alRegime!=='2026'?' · já contribui IBS/CBS':''):'';
+    $('al-hold-sub').textContent=anual?'efetivo '+PCT(hold/anual):'';
+    const mx=Math.max(pf,hold,1);
+    $('al-pf-bar').style.width=(pf/mx*100)+'%';
+    $('al-hold-bar').style.width=(hold/mx*100)+'%';
+    $('al-pf-liq').textContent=BRL.format(anual-despAnual-pf);
+    $('al-hold-liq').textContent=BRL.format(anual-despAnual-hold);
+
+    const eco=pf-hold; gAlEco=eco;
+    const e=$('al-eco'); e.textContent=BRL.format(Math.abs(eco)); e.classList.toggle('zero',eco<=0);
+    $('al-eco10').textContent=eco>0?'≈ '+BRL.format(eco*10)+' em 10 anos':'sem economia neste cenário';
+
+    if(m>50000) $('al-div-note').innerHTML='<strong>Atenção aos dividendos:</strong> retirar mais de R$ 50 mil/mês da holding gera 10% de IR na fonte (Lei 15.270/25). Vale planejar a forma de retirada.';
+    else if(pfContrib&&alRegime!=='2026') $('al-div-note').innerHTML='Sua carteira já cruza o limite de IBS/CBS na pessoa física — a holding amplia a vantagem a partir de 2027.';
+    else $('al-div-note').innerHTML='Abaixo de R$ 288 mil/ano (e menos de 4 imóveis), a PF ainda fica fora do IBS/CBS por enquanto.';
+    calcResumo();
+  }
+  ['al-mensal','al-desp','al-qtd'].forEach(id=>$(id).addEventListener('input',calcAluguel));
+  function setSeg(onId,offIds){$(onId).setAttribute('aria-pressed',true);offIds.forEach(i=>$(i).setAttribute('aria-pressed',false));}
+  $('al-t-trad').onclick=()=>{alTipo='trad';setSeg('al-t-trad',['al-t-temp']);calcAluguel();};
+  $('al-t-temp').onclick=()=>{alTipo='temp';setSeg('al-t-temp',['al-t-trad']);calcAluguel();};
+  const regNotes={
+    '2026':'<b>2026 é o último ano sem IBS/CBS.</b> PIS/COFINS ainda valem e a carga da holding é a mesma de 2024–2025.',
+    'trans':'<b>Transição 2027–2028.</b> IBS/CBS entram simbólicos (~1,83%) e a CBS já substitui PIS/COFINS — a holding fica temporariamente <b>mais barata</b> que em 2026.',
+    'pleno':'<b>Regime pleno (~2033).</b> IVA cheio com redutor de 70% na locação (40% na temporada). É o teto da carga.'
+  };
+  $('al-reg-2026').onclick=()=>{alRegime='2026';setSeg('al-reg-2026',['al-reg-trans','al-reg-pleno']);$('al-reg-note').innerHTML=regNotes['2026'];calcAluguel();};
+  $('al-reg-trans').onclick=()=>{alRegime='trans';setSeg('al-reg-trans',['al-reg-2026','al-reg-pleno']);$('al-reg-note').innerHTML=regNotes['trans'];calcAluguel();};
+  $('al-reg-pleno').onclick=()=>{alRegime='pleno';setSeg('al-reg-pleno',['al-reg-2026','al-reg-trans']);$('al-reg-note').innerHTML=regNotes['pleno'];calcAluguel();};
+
+  /* ===== VENDA ===== */
+  function pfGanhoTax(g){const f=[[5e6,.15],[5e6,.175],[20e6,.20],[Infinity,.225]];let r=g,t=0;for(const[l,rt]of f){if(r<=0)break;const s=Math.min(r,l);t+=s*rt;r-=s;}return t;}
+  function fr2(anoAq){const m2=Math.max(0,(2026-anoAq)*12);return 1/Math.pow(1.0035,m2);} // alienação assumida em 2026
+  function calcVenda(){
+    const venda=parseMoney($('vd-venda').value), custo=parseMoney($('vd-custo').value), ano=+$('vd-ano').value;
+    $('vd-ano-v').textContent=ano; setFill($('vd-ano'));
+    const fr=fr2(ano), reducao=1-fr;
+    $('vd-red-note').innerHTML='Redução do ganho na PF: <b>'+PCT(reducao)+'</b> (FR2, '+(2026-ano)+' anos)';
+    const ganhoBruto=Math.max(0,venda-custo);
+    const reinv=$('vd-reinv').checked, unico=$('vd-unico').checked&&venda<=440000;
+    const incIva=$('vd-iva').checked;
+
+    // PF
+    let pf;
+    if(reinv||unico){pf=0;}
+    else{pf=pfGanhoTax(ganhoBruto*fr);}
+    // Holding estoque
+    const baseIr=venda*.08, baseCs=venda*.12;
+    let est=baseIr*.15+Math.max(0,baseIr-60000)*.10+baseCs*.09+venda*.0065+venda*.03;
+    // Holding ativo
+    let ativo=ganhoBruto*.15+Math.max(0,ganhoBruto-60000)*.10+ganhoBruto*.09;
+    if(incIva){const iva=venda*0.265*0.50; est+=iva; ativo+=iva;} // redutor 50% sobre o preço (estimativa)
+
+    $('vd-pf-amt').textContent=BRL.format(pf);
+    $('vd-est-amt').textContent=BRL.format(est);
+    $('vd-at-amt').textContent=BRL.format(ativo);
+    $('vd-pf-desc').textContent=(reinv||unico)?'Isento pela regra marcada.':(ganhoBruto?'Ganho reduzido de '+BRL.format(ganhoBruto*fr)+' · efetivo '+PCT(venda?pf/venda:0)+' do preço.':'Sem ganho.');
+    $('vd-est-desc').textContent='~'+PCT(venda?est/venda:0)+' do preço'+(incIva?' (com IBS/CBS)':'')+' · compra e venda.';
+    $('vd-at-desc').textContent=ganhoBruto?'~'+PCT(ganhoBruto?ativo/ganhoBruto:0)+' do ganho'+(incIva?' + IBS/CBS':'')+' · imóvel mantido.':'Sem ganho.';
+
+    const min=Math.min(pf,est,ativo), max=Math.max(pf,est,ativo);
+    [['vd-pf',pf],['vd-est',est],['vd-ativo',ativo]].forEach(([el,v])=>$(el).classList.toggle('best',v===min));
+    ['vd-pf-tag','vd-est-tag','vd-at-tag'].forEach(t=>$(t).textContent='');
+    (min===pf?$('vd-pf-tag'):min===est?$('vd-est-tag'):$('vd-at-tag')).textContent='menor';
+
+    const bestHold=Math.min(est,ativo);
+    gVendaPfVsHold=pf-bestHold; // positivo = holding mais barata que PF
+    const bestLbl=min===est?'a holding tratando como estoque (compra e venda)':min===pf?'vender na pessoa física':'a holding como ativo imobilizado';
+    $('vd-winner').innerHTML=ganhoBruto?'Mais barato: <strong>'+bestLbl+'</strong> · diferença para o pior caminho: <strong>'+BRL.format(max-min)+'</strong>. Lembre: usar estoque torna a atividade imobiliária preponderante e pode afetar a imunidade de ITBI na entrada dos demais imóveis.':'Informe venda maior que o custo.';
+    calcResumo();
+  }
+  bindMoney($('vd-venda'),calcVenda); bindMoney($('vd-custo'),calcVenda);
+  $('vd-ano').addEventListener('input',calcVenda);
+  ['vd-reinv','vd-unico','vd-iva'].forEach(id=>$(id).addEventListener('change',calcVenda));
+
+  /* ===== ITCMD ===== */
+  let itRate='fix';
+  function progTax(base){const f=[[1e6,.02],[2e6,.04],[3e6,.06],[Infinity,.08]];let r=base,t=0;for(const[l,rt]of f){if(r<=0)break;const s=Math.min(r,l);t+=s*rt;r-=s;}return t;}
+  function itcmdCalc(base,heirs){if(itRate==='fix')return base*.04;return heirs*progTax(base/heirs);}
+  function calcItcmd(){
+    const merc=parseMoney($('it-mercado').value), hist=parseMoney($('it-historico').value), heirs=+$('it-herd').value;
+    $('it-herd-v').textContent=heirs; setFill($('it-herd'));
+    const incInv=$('it-inv').checked;
+    const itcmdDir=itcmdCalc(merc,heirs);
+    const inv=incInv?merc*0.07:0; // ~6% honorários + ~1% custas
+    const dir=itcmdDir+inv;
+    const hold=itcmdCalc(hist,heirs);
+
+    $('it-dir-amt').textContent=BRL.format(dir);
+    $('it-hold-amt').textContent=BRL.format(hold);
+    $('it-dir-sub').textContent='efetivo '+PCT(merc?dir/merc:0)+' do patrimônio';
+    $('it-hold-sub').textContent='efetivo '+PCT(hist?hold/hist:0)+' sobre base histórica';
+    const mx=Math.max(dir,hold,1);
+    $('it-dir-bar').style.width=(dir/mx*100)+'%';
+    $('it-hold-bar').style.width=(hold/mx*100)+'%';
+    $('it-lines').innerHTML=
+      '<div class="line"><span>ITCMD (inventário, base mercado)</span><span class="lv">'+BRL.format(itcmdDir)+'</span></div>'+
+      (incInv?'<div class="line"><span>Honorários + custas (~7%)</span><span class="lv">'+BRL.format(inv)+'</span></div>':'')+
+      '<div class="line"><span>ITCMD na doação de quotas</span><span class="lv">'+BRL.format(hold)+'</span></div>';
+
+    const eco=dir-hold; gItcmdEco=eco;
+    const e=$('it-eco'); e.textContent=BRL.format(Math.abs(eco)); e.classList.toggle('zero',eco<=0);
+    $('it-note').innerHTML=itRate==='fix'
+      ?'Cenário <strong>2026</strong>: SP cobra 4% fixo. Estruturar e doar quotas agora trava esta regra antes da progressividade e da base a valor de mercado.'
+      :'Cenário <strong>progressivo</strong>: com base a mercado e até 8%, a transmissão fica bem mais cara. Dividir entre '+heirs+' herdeiro(s) ajuda a baixar a faixa de cada quinhão.';
+    calcResumo();
+  }
+  bindMoney($('it-mercado'),calcItcmd); bindMoney($('it-historico'),calcItcmd);
+  $('it-herd').addEventListener('input',calcItcmd);
+  $('it-inv').addEventListener('change',calcItcmd);
+  $('it-rate-fix').onclick=()=>{itRate='fix';setSeg('it-rate-fix',['it-rate-prog']);calcItcmd();};
+  $('it-rate-prog').onclick=()=>{itRate='prog';setSeg('it-rate-prog',['it-rate-fix']);calcItcmd();};
+
+  /* ===== RESUMO ===== */
+  function calcResumo(){
+    const consti=+$('rs-const').value, cont=+$('rs-cont').value;
+    $('rs-const-v').textContent=BRL.format(consti); setFill($('rs-const'));
+    $('rs-cont-v').textContent=BRL.format(cont); setFill($('rs-cont'));
+    const custoAno=cont*12;
+    const net=gAlEco-custoAno;
+    $('rs-al').textContent=BRL.format(Math.max(0,gAlEco));
+    $('rs-cost').textContent=BRL.format(custoAno);
+    $('rs-net').textContent=BRL.format(net);
+    $('rs-suc').textContent=BRL.format(Math.max(0,gItcmdEco));
+
+    const pb=$('rs-payback'), pbs=$('rs-payback-sub');
+    if(net>0){
+      const meses=consti/(net/12);
+      if(meses<=24){pb.textContent=Math.ceil(meses)+' meses';}
+      else{pb.textContent=(meses/12).toLocaleString('pt-BR',{maximumFractionDigits:1})+' anos';}
+      pbs.textContent='a economia anual líquida cobre a constituição';
+    }else{
+      pb.textContent='—'; pbs.textContent='com este aluguel, a economia não cobre o custo do contador';
+    }
+
+    const vendaTxt=gVendaPfVsHold>0?' Na venda simulada, a holding (estoque) economiza '+BRL.format(gVendaPfVsHold)+' vs. pessoa física.':' Na venda simulada, vender na pessoa física sai mais barato — avalie deixar imóveis de giro fora da holding.';
+    let v;
+    if(net>0){
+      v='<strong>Faz sentido financeiro.</strong> A economia recorrente no aluguel já paga a estrutura, e a sucessão evita ~'+BRL.format(Math.max(0,gItcmdEco))+' de ITCMD + inventário.'+vendaTxt+' O ganho sucessório costuma ser o argumento mais forte e tem a janela de 2026.';
+    }else{
+      v='<strong>Pelo aluguel atual, a conta fica apertada</strong> — o custo do contador come a economia. Mas a holding ainda pode valer pela <strong>sucessão</strong> (~'+BRL.format(Math.max(0,gItcmdEco))+') e pela proteção patrimonial.'+vendaTxt;
+    }
+    $('rs-verdict').innerHTML=v;
+  }
+  ['rs-const','rs-cont'].forEach(id=>$(id).addEventListener('input',calcResumo));
+
+  /* ===== IMÓVEIS ===== */
+  const props=[
+    {n:'Apto Baeta',l:'52m² · São Bernardo',v:470000,c:'R$ 470 mil',st:'in',hint:'Quitado · entra bem (locação + sucessão)',sell:true,custo:470000,ano:2018},
+    {n:'Apto Ubatuba',l:'Litoral · SP',v:3500000,c:'R$ 3,5 mi',st:'in',hint:'Quitado · forte pela sucessão',sell:true,custo:3500000,ano:2015},
+    {n:'Apto Vila Mariana',l:'Leilão · SP capital',v:1300000,c:'R$ 1,3 mi',cs:'pago R$ 550 mil',st:'in',hint:'Quitado · decisão venda × locação',sell:true,custo:550000,ano:2025},
+    {n:'Lote Araçoiaba',l:'Araçoiaba da Serra',v:200000,c:'R$ 200 mil',st:'in',hint:'Entra tranquilo (sucessão)',sell:true,custo:200000,ano:2020},
+    {n:'Apto Baeta Neves',l:'52m² · São Bernardo',v:450000,c:'R$ 450 mil',st:'lock',hint:'Financiado Caixa · fica na PF até quitar',sell:false},
+    {n:'Apto Nova Petrópolis',l:'São Bernardo',v:620000,c:'R$ 620 mil',st:'lock',hint:'Financiado · fica na PF até quitar',sell:false},
+    {n:'Apto na planta',l:'Nova Petrópolis · obra',v:3500000,c:'R$ 3–4 mi',st:'wait',hint:'Sem escritura ainda · aguardar entrega',sell:false},
+  ];
+  const chipTxt={in:'Entra na holding',wait:'Aguardar',lock:'Trava (financiado)'};
+  const grid=$('prop-grid');
+  props.forEach(p=>{
+    const el=document.createElement(p.sell?'button':'div');
+    el.className='prop'+(p.sell?' sellable':'');
+    if(p.sell){el.type='button';el.setAttribute('aria-label','Carregar '+p.n+' na aba Venda');}
+    el.innerHTML=(p.sell?'<span class="load-hint">↗ venda</span>':'')+
+      '<div class="pname">'+p.n+'</div><div class="ploc">'+p.l+'</div>'+
+      '<div class="pval">'+p.c+(p.cs?' <small>'+p.cs+'</small>':'')+'</div>'+
+      '<span class="chip '+p.st+'">'+chipTxt[p.st]+'</span><span class="phint">'+p.hint+'</span>';
+    if(p.sell){el.addEventListener('click',()=>{
+      $('vd-venda').value=fmtTh(p.v); $('vd-custo').value=fmtTh(p.custo);
+      $('vd-ano').value=p.ano||2025; $('vd-reinv').checked=false; $('vd-unico').checked=false;
+      goTab('tab-venda'); calcVenda(); window.scrollTo({top:0,behavior:'smooth'});
+    });}
+    grid.appendChild(el);
+  });
+
+  /* init */
+  calcAluguel(); calcVenda(); calcItcmd(); calcResumo();
+})();
+</script>
+</body>
+</html>
